@@ -118,18 +118,18 @@ try {
     $staleMin = [math]::Round(($now - $readAt).TotalMinutes)
     if ($staleMin -ge $cfg.staleMinutes) {
         if (-not $state['stale']) {
-            Send-Alert 'Lost contact with battery' "No data from the inverter for $staleMin minutes. Possible blackout (if the internet router has no backup power) or an internet/Wi-Fi outage.`nLast reading: battery $soc%." 'urgent' 'rotating_light'
+            Send-Alert 'Lost contact with battery' "No data from the inverter for $staleMin minutes. Possible blackout (if the internet router has no backup power) or an internet/Wi-Fi outage.`nIf the house is dark, use the switch in the electrical box to go to battery, following your installer's steps.`nLast reading: battery $soc%." 'urgent' 'rotating_light'
             $state['stale'] = $now.ToString('o')
         }
     } else {
         if ($state['stale']) { Send-Alert 'Battery back online' "Inverter data is coming through again. Battery at $soc%." 'default' 'white_check_mark'; $state.Remove('stale') }
         $gridDown = $null -ne $d.RVolt -and $d.RVolt -lt $cfg.gridDownVolts
         if ($gridDown -and -not $state['gridDown']) {
-            Send-Alert 'BLACKOUT - grid power is off' "Grid voltage is $($d.RVolt) V. The house is running on battery (backup circuit) at $soc%, using $($d.epsPower) kW." 'urgent' 'rotating_light'
+            Send-Alert 'BLACKOUT - grid power is off' "Grid voltage is $($d.RVolt) V. Battery is at $soc%.`nIf the house is dark, it has probably NOT switched to battery by itself: use the switch in the electrical box, following your installer's steps." 'urgent' 'rotating_light'
             $state['gridDown'] = $now.ToString('o')
         } elseif (-not $gridDown -and $state['gridDown']) {
             $mins = [math]::Round(($now - [datetime]$state['gridDown']).TotalMinutes)
-            Send-Alert 'Grid power is back' "Grid restored ($($d.RVolt) V) after about $mins minutes. Battery at $soc%." 'default' 'white_check_mark'
+            Send-Alert 'Grid power is back' "Grid restored ($($d.RVolt) V) after about $mins minutes. Battery at $soc%.`nIf you switched the house to battery, remember to switch it back." 'default' 'white_check_mark'
             $state.Remove('gridDown')
         }
     }
